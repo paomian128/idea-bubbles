@@ -1,0 +1,67 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>灵感泡泡 · 创意墙</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(#ded9ee 1px,transparent 1.25px) 0 0/21px 21px,#f7f6ff;color:#292543;font:16px/1.7 system-ui,sans-serif}main{width:min(740px,92%);margin:54px auto 100px}header,footer,section,article div,label{display:flex;align-items:center}header,section,article div{justify-content:space-between}header{padding:0 12px 22px}h1{font-size:clamp(32px,6vw,48px);letter-spacing:.04em;line-height:1.3;margin:0 0 10px}header svg{width:34%;max-width:220px}p,h2{margin:0}header p,small{color:#706987}form,article{border:2px solid;border-radius:22px;background:white;padding:22px 26px;box-shadow:4px 5px #302947}form:focus-within{box-shadow:4px 5px #8666ee}label{gap:10px;font-weight:700}input,textarea,button{font:inherit;color:inherit;border:0}input{background:#f4f2fc;padding:6px 14px;border-radius:12px;width:190px;font-weight:400}textarea{display:block;resize:vertical;width:100%;min-height:108px;margin:16px 0 8px;padding:15px 0;border-top:1px dashed #d9d6e6;outline:none}::placeholder{color:#918da2}footer{justify-content:flex-end;gap:18px}button{display:flex;align-items:center;gap:8px;background:#7451e9;border:2px solid #292543;box-shadow:2px 3px #292543;color:white;border-radius:14px;font-weight:bold;padding:9px 20px;cursor:pointer}button:hover{background:#613bdc}button:active{transform:translate(2px,2px);box-shadow:none}section{margin:40px 2px 14px}h2{font-size:22px}em{font:600 14px system-ui;background:#e5ddff;color:#6042be;border-radius:18px;padding:3px 10px;vertical-align:middle}article{margin-bottom:18px;box-shadow:3px 3px #d8d2eb;border-width:1.6px}article div{gap:10px}b{margin-right:auto;overflow-wrap:anywhere}i{display:grid;place-items:center;width:36px;height:36px;border:1.6px solid;border-radius:50%;font: bold 17px system-ui;flex:none}article p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px;line-height:1.85}article small{flex:none}#msg{color:#9b3560;margin-right:auto;font-size:14px}@media(max-width:530px){main{margin-top:28px}header{padding:0 0 18px}header p,small{font-size:13px}article,form{padding:17px}footer{gap:9px}button{padding:8px 12px;flex:none}section{margin-top:30px}}
+</style>
+<main><header><div><h1>灵感泡泡</h1><p>把脑海里冒出来的想法，留在这里。</p></div>
+<svg viewBox="0 0 240 146" fill="none" stroke="#292543" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path fill="#b7a3ff" d="M53 106C-4 53 63-7 127 22S170 140 79 118L46 132Z"/>
+<path stroke="white" stroke-width="7" d="M48 54Q53 40 71 34"/>
+<path stroke-width="7" d="M75 62v7m34-10v7"/><path d="M85 75q9 12 17-2"/>
+<path fill="#ffbcd8" d="M191 122Q135 144 128 98C120 44 225 37 216 94Q214 106 204 114L211 134Z"/>
+<path stroke-width="6" d="M157 86v5m28-6v5"/><path d="M165 96q6 8 12-1"/>
+<path fill="#ffe26f" d="M181 5Q183 24 200 25Q184 29 181 46Q178 29 163 26Q179 22 181 5ZM15 70Q17 81 28 84Q18 86 15 98Q13 87 3 84Q14 81 15 70Z"/>
+<circle cx="228" cy="49" r="6" fill="#aff1dc"/><circle cx="29" cy="25" r="7" fill="#ffbed7"/></svg></header>
+<form><label>昵称<input id="nick" required maxlength="16" placeholder="取个昵称吧"></label>
+<textarea required maxlength="500" id="idea" placeholder="有什么新想法？写下来吧…"></textarea>
+<footer><span id="msg" role="status"></span><small id="count">0 / 500</small><button><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 21l1-5L18 2l4 4L8 20zM15 5l4 4"/></svg>发布想法</button></footer></form>
+<section><h2>大家的想法 <em>0</em></h2><small>按发布时间 · 最早在前</small></section><div id="wall"></div></main>
+<script>
+const $=s=>document.querySelector(s),nick=$('#nick'),idea=$('#idea'),wall=$('#wall'),msg=$('#msg')
+try{nick.value=localStorage.nickname||''}catch{}
+idea.oninput=()=>$('#count').textContent=idea.value.length+' / 500'
+let last=0,queue=Promise.resolve()
+function card(row){
+const a=document.createElement('article')
+a.innerHTML='<div><i>•ᴗ•</i><b></b><small></small></div><p></p>'
+a.id='post'+row.id
+a.querySelector('i').style.background=['#ffcae0','#ffdf90','#b7ebde','#cfc0ff'][row.nick.codePointAt(0)%4]
+a.querySelector('b').textContent=row.nick
+a.querySelector('small').textContent=row.id?new Date(row.posted).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'示例'
+a.querySelector('p').textContent=row.body
+wall.append(a)
+}
+function refresh(){
+queue=queue.catch(()=>{}).then(async()=>{
+let rows
+do{
+const r=await fetch('/ideas?after='+last)
+if(!r.ok)throw Error()
+rows=await r.json()
+for(const row of rows){$('#post0')?.remove();card(row);last=row.id}
+$('em').textContent=wall.children.length-(!!$('#post0'))
+}while(rows.length===100)
+if(!wall.children.length)card({id:0,nick:'泡泡',body:'想做一张城市声音地图。点一下街角，就能听到那里的雨声、早餐摊的吆喝声，或者傍晚的吉他声。'})
+if(msg.textContent==='加载失败，正在重试')msg.textContent=''
+})
+return queue
+}
+function poll(){refresh().catch(()=>msg.textContent='加载失败，正在重试')}
+poll();setInterval(()=>{if(!document.hidden)poll()},12000)
+$('form').onsubmit=async e=>{
+e.preventDefault()
+if(!nick.value.trim()||!idea.value.trim()){msg.textContent='请填写昵称和想法';return}
+const name=nick.value.trim()
+$('button').disabled=idea.disabled=nick.disabled=true
+msg.textContent='发布中…'
+try{
+const r=await fetch('/ideas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nick:name,body:idea.value})})
+if(!r.ok)throw Error()
+const row=await r.json()
+try{localStorage.nickname=name}catch{}
+idea.value='';idea.oninput();msg.textContent='已发布'
+await refresh().catch(()=>{})
+$('#post'+row.id)?.scrollIntoView({behavior:'smooth',block:'center'})
+}catch{msg.textContent='发布失败，请重试'}
+finally{$('button').disabled=idea.disabled=nick.disabled=false}
+}
+</script></html>
