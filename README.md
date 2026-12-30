@@ -13,3 +13,7 @@
 ## 许可证
 
 本项目采用 [MIT 许可证](LICENSE)。
+
+## Netlify 部署
+
+连接仓库后使用 netlify.toml 的构建设置，或直接部署 public 目录。public/_redirects 将 /ideas 的读写请求代理到现有的公开留言服务，两个入口共用数据。自行部署时请将该地址替换成自己的后端。
